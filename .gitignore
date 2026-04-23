@@ -1,0 +1,15 @@
+venv/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+env/
+.env
+.ipynb_checkpoints/
+*.log
+database.db
+stitch_downloads/
+*.lnk
+.vscode/
+.idea/

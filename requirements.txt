@@ -1,0 +1,10 @@
+Flask
+tensorflow
+numpy
+scikit-learn
+reportlab
+werkzeug
+opencv-python-headless
+matplotlib
+qrcode
+Pillow

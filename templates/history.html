@@ -1,0 +1,680 @@
+{% extends 'base.html' %}
+
+{% block title %}Analysis History - Marrow-Find{% endblock %}
+
+{% block head_css %}
+<style>
+    /* ── Page Layout ── */
+    .history-page {
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 32px 24px 80px;
+    }
+
+    /* ── Page Header ── */
+    .page-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 16px;
+        margin-bottom: 30px;
+    }
+
+    .page-header-left h1 {
+        font-size: 1.8rem;
+        font-weight: 900;
+        color: var(--text-color);
+        margin: 0 0 6px;
+    }
+
+    .page-header-left p {
+        font-size: 0.85rem;
+        color: var(--text-color);
+        opacity: 0.45;
+        margin: 0;
+    }
+
+    .btn-download {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 12px 22px;
+        border-radius: 12px;
+        background: var(--accent-color);
+        color: white;
+        font-size: 0.875rem;
+        font-weight: 700;
+        text-decoration: none;
+        border: none;
+        cursor: pointer;
+        transition: transform 0.2s, box-shadow 0.2s;
+    }
+
+    .btn-download:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 24px rgba(255,152,0,0.35);
+    }
+
+    /* ── Stats Row ── */
+    .hist-stats {
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        gap: 16px;
+        margin-bottom: 30px;
+    }
+
+    @media (max-width: 900px) { .hist-stats { grid-template-columns: repeat(3, 1fr); } }
+    @media (max-width: 560px) { .hist-stats { grid-template-columns: repeat(2, 1fr); } }
+
+    .hstat-card {
+        background: var(--card-bg);
+        border: var(--glass-border);
+        box-shadow: var(--glass-shadow);
+        backdrop-filter: blur(10px);
+        border-radius: 16px;
+        padding: 20px 16px;
+        text-align: center;
+        transition: transform 0.2s;
+    }
+
+    .hstat-card:hover { transform: translateY(-3px); }
+
+    .hstat-val {
+        font-size: 1.8rem;
+        font-weight: 900;
+        color: var(--text-color);
+    }
+
+    .hstat-lbl {
+        font-size: 0.72rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        color: var(--text-color);
+        opacity: 0.45;
+        margin-top: 4px;
+    }
+
+    .hstat-dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        display: inline-block;
+        margin-bottom: 6px;
+    }
+
+    /* ── Main Grid ── */
+    .hist-grid {
+        display: grid;
+        grid-template-columns: 280px 1fr;
+        gap: 24px;
+        align-items: start;
+    }
+
+    @media (max-width: 850px) { .hist-grid { grid-template-columns: 1fr; } }
+
+    /* ── Glass Card ── */
+    .glass-card {
+        background: var(--card-bg);
+        border: var(--glass-border);
+        box-shadow: var(--glass-shadow);
+        backdrop-filter: blur(10px);
+        border-radius: 20px;
+        padding: 24px;
+    }
+
+    .card-title {
+        font-size: 0.72rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 2px;
+        color: var(--text-color);
+        opacity: 0.45;
+        margin-bottom: 18px;
+        padding-bottom: 12px;
+        border-bottom: 1px solid var(--border-color);
+    }
+
+    /* ── Chart ── */
+    #distributionChart {
+        max-width: 200px;
+        margin: 0 auto 20px;
+    }
+
+    .legend-list {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+    }
+
+    .legend-item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-size: 0.85rem;
+    }
+
+    .legend-item-left {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        color: var(--text-color);
+        font-weight: 600;
+    }
+
+    .legend-dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        flex-shrink: 0;
+    }
+
+    .legend-count {
+        font-weight: 700;
+        color: var(--text-color);
+        opacity: 0.6;
+    }
+
+    /* ── History List ── */
+    .history-list {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+    }
+
+    .hist-item {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        padding: 16px 20px;
+        background: rgba(0,0,0,0.1);
+        border: 1px solid var(--border-color);
+        border-radius: 14px;
+        transition: border-color 0.2s, background 0.2s, transform 0.15s;
+    }
+
+    .hist-item:hover {
+        border-color: var(--accent-color);
+        background: rgba(255,152,0,0.04);
+        transform: translateX(4px);
+    }
+
+    .hist-thumb {
+        width: 60px;
+        height: 60px;
+        border-radius: 10px;
+        object-fit: cover;
+        flex-shrink: 0;
+        border: 2px solid var(--border-color);
+    }
+
+    .hist-thumb-placeholder {
+        width: 60px;
+        height: 60px;
+        border-radius: 10px;
+        background: rgba(255,255,255,0.05);
+        border: 2px dashed var(--border-color);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.4rem;
+        flex-shrink: 0;
+    }
+
+    .hist-info {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .hist-filename {
+        font-size: 0.9rem;
+        font-weight: 700;
+        color: var(--text-color);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        margin-bottom: 4px;
+    }
+
+    .hist-time {
+        font-size: 0.75rem;
+        color: var(--text-color);
+        opacity: 0.45;
+    }
+
+    .hist-correction {
+        font-size: 0.72rem;
+        color: var(--text-color);
+        opacity: 0.5;
+        margin-top: 3px;
+    }
+
+    /* ── Prediction Badges ── */
+    .pred-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 14px;
+        border-radius: 20px;
+        font-size: 0.8rem;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        flex-shrink: 0;
+    }
+
+    .pred-badge.Benign {
+        background: rgba(76,175,80,0.15);
+        color: #4CAF50;
+        border: 1px solid rgba(76,175,80,0.3);
+    }
+
+    .pred-badge.Early {
+        background: rgba(255,193,7,0.15);
+        color: #FFC107;
+        border: 1px solid rgba(255,193,7,0.3);
+    }
+
+    .pred-badge.Pre {
+        background: rgba(255,152,0,0.15);
+        color: #FF9800;
+        border: 1px solid rgba(255,152,0,0.3);
+    }
+
+    .pred-badge.Pro {
+        background: rgba(244,67,54,0.15);
+        color: #F44336;
+        border: 1px solid rgba(244,67,54,0.3);
+    }
+
+    /* ── Confidence Badge ── */
+    .hist-conf {
+        font-size: 0.78rem;
+        font-weight: 800;
+        color: rgba(255,255,255,0.55);
+        background: rgba(255,255,255,0.05);
+        border: 1px solid rgba(255,255,255,0.1);
+        border-radius: 20px;
+        padding: 4px 10px;
+        flex-shrink: 0;
+        white-space: nowrap;
+    }
+
+    /* ── Delete Button ── */
+    .del-form { display: flex; align-items: center; }
+    .del-btn {
+        background: none;
+        border: none;
+        cursor: pointer;
+        font-size: 0.78rem;
+        opacity: 0;
+        width: 28px;
+        height: 28px;
+        padding: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 8px;
+        transition: opacity 0.2s, background 0.2s;
+        color: #F44336;
+        flex-shrink: 0;
+        line-height: 1;
+    }
+    .hist-item:hover .del-btn { opacity: 0.6; }
+    .del-btn:hover { background: rgba(244,67,54,0.15) !important; opacity: 1 !important; }
+
+
+    /* ── Empty State ── */
+    .empty-state {
+        text-align: center;
+        padding: 60px 20px;
+        color: var(--text-color);
+        opacity: 0.4;
+    }
+
+    .empty-state .empty-icon { font-size: 3.5rem; margin-bottom: 16px; }
+    .empty-state p { font-size: 1rem; margin: 0 0 20px; }
+    .empty-state a {
+        display: inline-block;
+        padding: 10px 24px;
+        background: var(--accent-color);
+        color: white;
+        border-radius: 10px;
+        text-decoration: none;
+        font-weight: 700;
+        opacity: 1;
+    }
+    /* ── Filter & Search Bar ── */
+    .hist-filter-bar {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        margin-bottom: 18px;
+    }
+
+    .hist-search-wrap {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        background: rgba(0,0,0,0.2);
+        border: 1px solid var(--border-color);
+        border-radius: 12px;
+        padding: 8px 14px;
+        transition: border-color 0.2s;
+    }
+    .hist-search-wrap:focus-within { border-color: var(--accent-color); }
+
+    .hsearch-icon { font-size: 0.9rem; opacity: 0.5; }
+
+    .hist-search {
+        flex: 1;
+        background: none;
+        border: none;
+        box-shadow: none;
+        color: var(--text-color);
+        font-size: 0.88rem;
+        padding: 0;
+        margin: 0;
+    }
+    .hist-search:focus { outline: none; }
+    .hist-search::placeholder { color: rgba(255,255,255,0.25); }
+
+    .hist-filter-btns {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+
+    .hfbtn {
+        padding: 5px 14px;
+        border-radius: 20px;
+        font-size: 0.75rem;
+        font-weight: 700;
+        background: rgba(255,255,255,0.05);
+        border: 1px solid var(--border-color);
+        color: var(--text-color);
+        cursor: pointer;
+        transition: background 0.2s, border-color 0.2s;
+        font-family: inherit;
+    }
+    .hfbtn:hover { background: rgba(255,255,255,0.1); }
+    .hfbtn.active {
+        background: var(--accent-color);
+        border-color: var(--accent-color);
+        color: white;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="history-page">
+
+    <!-- ── Header ── -->
+    <div class="page-header">
+        <div class="page-header-left">
+            <h1>📋 Analysis History</h1>
+            <p>All your past bone marrow image analyses &amp; predictions</p>
+        </div>
+        {% if history %}
+        <a href="{{ url_for('download_pdf') }}" class="btn-download">
+            📥 Download PDF Report
+        </a>
+        {% endif %}
+    </div>
+
+    <!-- ── Stats Row ── -->
+    <div class="hist-stats">
+        <div class="hstat-card">
+            <div class="hstat-val">{{ history|length }}</div>
+            <div class="hstat-lbl">Total Scans</div>
+        </div>
+        <div class="hstat-card">
+            <span class="hstat-dot" style="background:#4CAF50;box-shadow:0 0 6px #4CAF50;"></span>
+            <div class="hstat-val" style="color:#4CAF50;">{{ stats['Benign']|default(0) }}</div>
+            <div class="hstat-lbl">Benign</div>
+        </div>
+        <div class="hstat-card">
+            <span class="hstat-dot" style="background:#FFC107;box-shadow:0 0 6px #FFC107;"></span>
+            <div class="hstat-val" style="color:#FFC107;">{{ stats['Early']|default(0) }}</div>
+            <div class="hstat-lbl">Early Pre-B</div>
+        </div>
+        <div class="hstat-card">
+            <span class="hstat-dot" style="background:#FF9800;box-shadow:0 0 6px #FF9800;"></span>
+            <div class="hstat-val" style="color:#FF9800;">{{ stats['Pre']|default(0) }}</div>
+            <div class="hstat-lbl">Pre-B</div>
+        </div>
+        <div class="hstat-card">
+            <span class="hstat-dot" style="background:#F44336;box-shadow:0 0 6px #F44336;"></span>
+            <div class="hstat-val" style="color:#F44336;">{{ stats['Pro']|default(0) }}</div>
+            <div class="hstat-lbl">Pro-B</div>
+        </div>
+    </div>
+
+    <!-- ── Main Grid ── -->
+    <div class="hist-grid">
+
+        <!-- Left: Chart Panel -->
+        <div class="glass-card">
+            <div class="card-title">📊 Prediction Distribution</div>
+            <canvas id="distributionChart"
+                data-benign="{{ stats['Benign']|default(0) }}"
+                data-pre="{{ stats['Pre']|default(0) }}"
+                data-pro="{{ stats['Pro']|default(0) }}"
+                data-early="{{ stats['Early']|default(0) }}">
+            </canvas>
+            <div class="legend-list">
+                <div class="legend-item">
+                    <div class="legend-item-left">
+                        <span class="legend-dot" style="background:#4CAF50;"></span> Benign
+                    </div>
+                    <span class="legend-count">{{ stats['Benign']|default(0) }}</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-item-left">
+                        <span class="legend-dot" style="background:#FFC107;"></span> Early Pre-B
+                    </div>
+                    <span class="legend-count">{{ stats['Early']|default(0) }}</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-item-left">
+                        <span class="legend-dot" style="background:#FF9800;"></span> Pre-B
+                    </div>
+                    <span class="legend-count">{{ stats['Pre']|default(0) }}</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-item-left">
+                        <span class="legend-dot" style="background:#F44336;"></span> Pro-B
+                    </div>
+                    <span class="legend-count">{{ stats['Pro']|default(0) }}</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right: History List -->
+        <div class="glass-card">
+            <div class="card-title">🕐 Recent Uploads</div>
+
+            {% if history %}
+            <!-- Search & Filter Bar -->
+            <div class="hist-filter-bar">
+                <div class="hist-search-wrap">
+                    <span class="hsearch-icon">🔍</span>
+                    <input type="text" id="histSearch" placeholder="Search by filename..." class="hist-search">
+                </div>
+                <div class="hist-filter-btns">
+                    <button class="hfbtn active" data-filter="all">All</button>
+                    <button class="hfbtn" data-filter="Benign" style="color:#4CAF50;">Benign</button>
+                    <button class="hfbtn" data-filter="Early" style="color:#FFC107;">Early</button>
+                    <button class="hfbtn" data-filter="Pre" style="color:#FF9800;">Pre-B</button>
+                    <button class="hfbtn" data-filter="Pro" style="color:#F44336;">Pro-B</button>
+                </div>
+            </div>
+
+            <div class="history-list" id="historyList">
+                {% for entry in history %}
+                <div class="hist-item">
+                    <!-- Thumbnail -->
+                    <img src="{{ url_for('static', filename='uploads/' + entry[1]) }}"
+                         alt="{{ entry[1] }}"
+                         class="hist-thumb"
+                         onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                    <div class="hist-thumb-placeholder" style="display:none;">🔬</div>
+
+                    <!-- Info -->
+                    <div class="hist-info">
+                        <div class="hist-filename">{{ entry[1] }}</div>
+                        <div class="hist-time">🕐 {{ entry[3] }}</div>
+                        {% if entry[4] %}
+                        <div class="hist-correction">✏️ Corrected to: <strong>{{ entry[4] }}</strong></div>
+                        {% endif %}
+                    </div>
+
+                    <!-- Confidence -->
+                    {% if entry[5] %}
+                    <div class="hist-conf">{{ "%.0f"|format(entry[5]) }}%</div>
+                    {% endif %}
+
+                    <!-- Badge -->
+                    <span class="pred-badge {{ entry[2] }}">
+                        {% if entry[2] == 'Benign' %}🟢
+                        {% elif entry[2] == 'Early' %}🟡
+                        {% elif entry[2] == 'Pre' %}🟠
+                        {% else %}🔴{% endif %}
+                        {{ entry[2] }}
+                    </span>
+
+                    <!-- Delete -->
+                    <form method="POST" action="{{ url_for('delete_history', entry_id=entry[0]) }}" class="del-form"
+                          onsubmit="return confirm('Delete this scan record?')">
+                        <button type="submit" class="del-btn" title="Delete record">🗑️</button>
+                    </form>
+                </div>
+                {% endfor %}
+            </div>
+            <div id="histEmpty" class="empty-state" style="display:none;">
+                <div class="empty-icon">🔍</div>
+                <p>No results match your filter.</p>
+            </div>
+
+            {% else %}
+            <div class="empty-state">
+                <div class="empty-icon">🔬</div>
+                <p>No analysis history yet.<br>Upload your first image to get started!</p>
+                <a href="{{ url_for('dashboard') }}">Go to Dashboard</a>
+            </div>
+            {% endif %}
+        </div>
+
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    document.addEventListener("DOMContentLoaded", () => {
+        const canvas = document.getElementById('distributionChart');
+        if (!canvas) return;
+
+        const benign = parseInt(canvas.dataset.benign) || 0;
+        const pre    = parseInt(canvas.dataset.pre)    || 0;
+        const pro    = parseInt(canvas.dataset.pro)    || 0;
+        const early  = parseInt(canvas.dataset.early)  || 0;
+        const total  = benign + pre + pro + early;
+
+        new Chart(canvas.getContext('2d'), {
+            type: 'doughnut',
+            data: {
+                labels: ['Benign', 'Early Pre-B', 'Pre-B', 'Pro-B'],
+                datasets: [{
+                    data: [benign, early, pre, pro],
+                    backgroundColor: [
+                        'rgba(76,175,80,0.85)',
+                        'rgba(255,193,7,0.85)',
+                        'rgba(255,152,0,0.85)',
+                        'rgba(244,67,54,0.85)'
+                    ],
+                    borderColor: [
+                        'rgba(76,175,80,1)',
+                        'rgba(255,193,7,1)',
+                        'rgba(255,152,0,1)',
+                        'rgba(244,67,54,1)'
+                    ],
+                    borderWidth: 2,
+                    hoverOffset: 6
+                }]
+            },
+            options: {
+                responsive: true,
+                cutout: '68%',
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            label: ctx => ` ${ctx.label}: ${ctx.raw} scan${ctx.raw !== 1 ? 's' : ''}`
+                        }
+                    }
+                }
+            },
+            plugins: [{
+                id: 'centerText',
+                afterDraw(chart) {
+                    const { ctx, chartArea: { width, height, left, top } } = chart;
+                    ctx.save();
+                    ctx.font = 'bold 2rem Poppins, sans-serif';
+                    ctx.fillStyle = getComputedStyle(document.body).getPropertyValue('--text-color') || '#fff';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText(total, left + width / 2, top + height / 2 - 10);
+                    ctx.font = '0.65rem Poppins, sans-serif';
+                    ctx.globalAlpha = 0.5;
+                    ctx.fillText('TOTAL', left + width / 2, top + height / 2 + 16);
+                    ctx.restore();
+                }
+            }]
+        });
+    });
+
+    // ── Search & Filter ──
+    const searchInput = document.getElementById('histSearch');
+    const filterBtns  = document.querySelectorAll('.hfbtn');
+    const histItems   = document.querySelectorAll('#historyList .hist-item');
+    const histEmpty   = document.getElementById('histEmpty');
+    let activeFilter  = 'all';
+    let searchQuery   = '';
+
+    function applyFilters() {
+        let visible = 0;
+        histItems.forEach(item => {
+            const badge  = item.querySelector('.pred-badge');
+            const fname  = item.querySelector('.hist-filename');
+            const pred   = badge ? [...badge.classList].find(c => ['Benign','Early','Pre','Pro'].includes(c)) : '';
+            const name   = fname ? fname.textContent.toLowerCase() : '';
+            const matchF = activeFilter === 'all' || pred === activeFilter;
+            const matchS = name.includes(searchQuery);
+            item.style.display = (matchF && matchS) ? '' : 'none';
+            if (matchF && matchS) visible++;
+        });
+        if (histEmpty) histEmpty.style.display = visible === 0 ? 'block' : 'none';
+    }
+
+    if (filterBtns.length) {
+        filterBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                filterBtns.forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                activeFilter = btn.dataset.filter;
+                applyFilters();
+            });
+        });
+    }
+
+    if (searchInput) {
+        searchInput.addEventListener('input', () => {
+            searchQuery = searchInput.value.toLowerCase();
+            applyFilters();
+        });
+    }
+</script>
+{% endblock %}

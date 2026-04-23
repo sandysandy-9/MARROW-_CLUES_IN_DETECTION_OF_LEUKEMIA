@@ -1,0 +1,561 @@
+{% extends 'base.html' %}
+
+{% block nav %}{% endblock %}
+{% block title %}Login - Marrow-Find{% endblock %}
+
+{% block head_css %}
+<style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
+
+    * { box-sizing: border-box; }
+
+    body {
+        margin: 0;
+        padding: 0;
+        font-family: 'Inter', sans-serif;
+        min-height: 100vh;
+        background: #020817;
+        overflow-x: hidden;
+    }
+
+    /* ── FULL PAGE CANVAS ── */
+    .login-canvas {
+        min-height: 100vh;
+        display: grid;
+        grid-template-columns: 55% 45%;
+        position: relative;
+    }
+
+    @media (max-width: 900px) {
+        .login-canvas { grid-template-columns: 1fr; }
+        .lc-left { display: none; }
+    }
+
+    /* ══════════════════════════
+       LEFT — Visual Impact Side
+    ══════════════════════════ */
+    .lc-left {
+        position: relative;
+        overflow: hidden;
+        padding: 0;
+        background: #020817;
+    }
+
+    /* Deep layered background */
+    .lc-left-bg {
+        position: absolute;
+        inset: 0;
+        background:
+            radial-gradient(ellipse 80% 60% at 20% 10%, rgba(56,189,248,0.18) 0%, transparent 60%),
+            radial-gradient(ellipse 60% 70% at 80% 80%, rgba(168,85,247,0.15) 0%, transparent 60%),
+            radial-gradient(ellipse 50% 40% at 50% 50%, rgba(255,152,0,0.08) 0%, transparent 55%),
+            linear-gradient(145deg, #020817 0%, #050f1f 40%, #020817 100%);
+    }
+
+    /* Grid overlay */
+    .lc-left-grid {
+        position: absolute;
+        inset: 0;
+        background-image:
+            linear-gradient(rgba(255,255,255,0.025) 1px, transparent 1px),
+            linear-gradient(90deg, rgba(255,255,255,0.025) 1px, transparent 1px);
+        background-size: 60px 60px;
+    }
+
+    .lc-left-content {
+        position: relative;
+        z-index: 2;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        padding: 48px;
+    }
+
+    /* Top brand mark */
+    .lc-brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .lc-brand-icon {
+        width: 40px; height: 40px;
+        border-radius: 10px;
+        background: linear-gradient(135deg, rgba(56,189,248,0.3), rgba(168,85,247,0.3));
+        border: 1px solid rgba(56,189,248,0.4);
+        display: flex; align-items: center; justify-content: center;
+        font-size: 1.2rem;
+    }
+
+    .lc-brand-name {
+        font-size: 1rem;
+        font-weight: 800;
+        color: white;
+        letter-spacing: 0.3px;
+    }
+
+    /* Hero text */
+    .lc-hero {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        text-align: center;
+        padding: 40px 0;
+    }
+
+    .lc-eyebrow {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 14px 6px 8px;
+        border-radius: 30px;
+        background: rgba(56,189,248,0.08);
+        border: 1px solid rgba(56,189,248,0.2);
+        font-size: 0.72rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 1.5px;
+        color: #38bdf8;
+        margin-bottom: 28px;
+        width: fit-content;
+    }
+
+    .lc-eyebrow-dot {
+        width: 6px; height: 6px;
+        border-radius: 50%;
+        background: #38bdf8;
+        box-shadow: 0 0 6px #38bdf8;
+    }
+
+    .lc-headline {
+        font-size: 3.8rem;
+        font-weight: 900;
+        color: #fff;
+        line-height: 1.08;
+        letter-spacing: -2px;
+        margin: 0 0 24px;
+    }
+
+    .lc-headline .grad-blue {
+        background: linear-gradient(90deg, #38bdf8 0%, #818cf8 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+    }
+
+    .lc-headline .grad-orange {
+        background: linear-gradient(90deg, #fb923c 0%, #f59e0b 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+    }
+
+    .lc-tagline {
+        font-size: 0.95rem;
+        color: rgba(255,255,255,0.4);
+        line-height: 1.8;
+        max-width: 380px;
+        margin-bottom: 48px;
+        text-align: center;
+    }
+
+    /* Big stats row */
+    .lc-stats {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 12px;
+        margin-bottom: 40px;
+    }
+
+    .lc-stat {
+        padding: 20px 16px;
+        border-radius: 16px;
+        background: rgba(255,255,255,0.03);
+        border: 1px solid rgba(255,255,255,0.07);
+        backdrop-filter: blur(10px);
+    }
+
+    .lc-stat-val {
+        font-size: 1.8rem;
+        font-weight: 900;
+        letter-spacing: -1px;
+        color: #fff;
+        line-height: 1;
+        margin-bottom: 4px;
+    }
+
+    .lc-stat-val.blue   { color: #38bdf8; }
+    .lc-stat-val.purple { color: #a78bfa; }
+    .lc-stat-val.orange { color: #fb923c; }
+
+    .lc-stat-lbl {
+        font-size: 0.68rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        color: rgba(255,255,255,0.3);
+    }
+
+    /* Floating glow blobs */
+    .blob {
+        position: absolute;
+        border-radius: 50%;
+        filter: blur(70px);
+        pointer-events: none;
+        z-index: 1;
+    }
+
+    .blob-1 {
+        width: 300px; height: 300px;
+        background: rgba(56,189,248,0.12);
+        top: -80px; left: -80px;
+    }
+
+    .blob-2 {
+        width: 250px; height: 250px;
+        background: rgba(168,85,247,0.1);
+        bottom: 80px; right: -40px;
+    }
+
+    .blob-3 {
+        width: 180px; height: 180px;
+        background: rgba(251,146,60,0.08);
+        top: 50%; left: 40%;
+        transform: translate(-50%,-50%);
+    }
+
+    /* ══════════════════════════
+       RIGHT — Form Side
+    ══════════════════════════ */
+    .lc-right {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 40px 32px;
+        background: #080f1e;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .lc-right::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: radial-gradient(ellipse 100% 60% at 50% 0%, rgba(56,189,248,0.05) 0%, transparent 60%);
+    }
+
+    .lf-box {
+        width: 100%;
+        max-width: 380px;
+        position: relative;
+        z-index: 1;
+    }
+
+    /* Top badge */
+    .lf-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 5px 12px;
+        border-radius: 20px;
+        font-size: 0.68rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 1.5px;
+        background: rgba(251,146,60,0.1);
+        border: 1px solid rgba(251,146,60,0.2);
+        color: #fb923c;
+        margin-bottom: 20px;
+    }
+
+    .lf-title {
+        font-size: 2.2rem;
+        font-weight: 900;
+        color: #fff;
+        letter-spacing: -1px;
+        margin: 0 0 8px;
+        line-height: 1.2;
+    }
+
+    .lf-sub {
+        font-size: 0.85rem;
+        color: rgba(255,255,255,0.35);
+        margin: 0 0 36px;
+    }
+
+    /* Flash */
+    .lf-flash {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 12px 16px;
+        border-radius: 10px;
+        font-size: 0.84rem;
+        font-weight: 600;
+        margin-bottom: 20px;
+    }
+
+    .lf-flash.danger  { background: rgba(239,68,68,0.08);  border: 1px solid rgba(239,68,68,0.2);  color: #f87171; }
+    .lf-flash.success { background: rgba(34,197,94,0.08);  border: 1px solid rgba(34,197,94,0.2);  color: #4ade80; }
+
+    /* Form */
+    .lf-form {
+        display: block !important;
+        background: none !important;
+        border: none !important;
+        box-shadow: none !important;
+        backdrop-filter: none !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        width: 100% !important;
+    }
+
+    .lf-field { margin-bottom: 18px; }
+
+    .lf-field label {
+        display: block;
+        font-size: 0.72rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 1.2px;
+        color: rgba(255,255,255,0.45);
+        margin-bottom: 8px;
+    }
+
+    .lf-input-wrap { position: relative; }
+
+    .lf-input-icon {
+        position: absolute;
+        left: 14px;
+        top: 50%;
+        transform: translateY(-50%);
+        color: rgba(255,255,255,0.25);
+        font-size: 0.95rem;
+        pointer-events: none;
+        line-height: 1;
+    }
+
+    .lf-field input {
+        width: 100%;
+        padding: 14px 16px 14px 42px;
+        background: rgba(255,255,255,0.04);
+        border: 1px solid rgba(255,255,255,0.08);
+        border-radius: 12px;
+        color: #fff;
+        font-size: 0.94rem;
+        font-family: 'Inter', sans-serif;
+        transition: border-color 0.2s, background 0.2s, box-shadow 0.2s;
+    }
+
+    .lf-field input::placeholder { color: rgba(255,255,255,0.2); }
+
+    .lf-field input:focus {
+        outline: none;
+        border-color: rgba(56,189,248,0.5);
+        background: rgba(56,189,248,0.04);
+        box-shadow: 0 0 0 3px rgba(56,189,248,0.1);
+    }
+
+    /* Submit */
+    .lf-btn {
+        width: 100%;
+        margin-top: 10px;
+        padding: 15px;
+        border: none;
+        border-radius: 12px;
+        font-size: 0.97rem;
+        font-weight: 800;
+        font-family: 'Inter', sans-serif;
+        letter-spacing: 0.3px;
+        cursor: pointer;
+        color: #fff;
+        background: linear-gradient(135deg, #0ea5e9 0%, #6366f1 50%, #a855f7 100%);
+        position: relative;
+        overflow: hidden;
+        transition: transform 0.2s, box-shadow 0.2s, opacity 0.2s;
+    }
+
+    .lf-btn::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(135deg, #38bdf8 0%, #818cf8 50%, #c084fc 100%);
+        opacity: 0;
+        transition: opacity 0.25s;
+    }
+
+    .lf-btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 12px 40px rgba(99,102,241,0.45);
+    }
+
+    .lf-btn:hover::before { opacity: 1; }
+    .lf-btn:active { transform: translateY(0); }
+
+    .lf-btn span { position: relative; z-index: 1; }
+
+    /* Divider */
+    .lf-divider {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin: 22px 0;
+        font-size: 0.72rem;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        color: rgba(255,255,255,0.18);
+    }
+
+    .lf-divider::before,
+    .lf-divider::after {
+        content: '';
+        flex: 1;
+        height: 1px;
+        background: rgba(255,255,255,0.07);
+    }
+
+    /* Register */
+    .lf-register {
+        text-align: center;
+        font-size: 0.86rem;
+        color: rgba(255,255,255,0.35);
+    }
+
+    .lf-register a {
+        color: #38bdf8;
+        font-weight: 700;
+        text-decoration: none;
+        transition: color 0.2s;
+    }
+
+    .lf-register a:hover { color: #7dd3fc; text-decoration: underline; }
+
+    /* Security badge */
+    .lf-security {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        margin-top: 28px;
+        font-size: 0.72rem;
+        color: rgba(255,255,255,0.2);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="login-canvas">
+
+    <!-- ══ LEFT: Visual Panel ══ -->
+    <div class="lc-left">
+        <div class="lc-left-bg"></div>
+        <div class="lc-left-grid"></div>
+        <div class="blob blob-1"></div>
+        <div class="blob blob-2"></div>
+        <div class="blob blob-3"></div>
+
+        <div class="lc-left-content">
+            <!-- Brand -->
+            <div class="lc-brand">
+                <div class="lc-brand-icon">🔬</div>
+                <span class="lc-brand-name">Marrow-Find</span>
+            </div>
+
+            <!-- Hero -->
+            <div class="lc-hero">
+                <div class="lc-eyebrow">
+                    <span class="lc-eyebrow-dot"></span>
+                    AI-Powered Diagnostics
+                </div>
+
+                <h1 class="lc-headline">
+                    Detect<br>
+                    <span class="grad-blue">Leukemia</span><br>
+                    <span class="grad-orange">Instantly.</span>
+                </h1>
+
+                <p class="lc-tagline">
+                    Upload any bone marrow microscopy image and receive a clinical-grade AI analysis in seconds — with visual heatmaps, cell counts, and a downloadable report.
+                </p>
+
+                <!-- Stats -->
+                <div class="lc-stats">
+                    <div class="lc-stat">
+                        <div class="lc-stat-val blue">94%</div>
+                        <div class="lc-stat-lbl">Accuracy</div>
+                    </div>
+                    <div class="lc-stat">
+                        <div class="lc-stat-val purple">4</div>
+                        <div class="lc-stat-lbl">Cell Classes</div>
+                    </div>
+                    <div class="lc-stat">
+                        <div class="lc-stat-val orange">XAI</div>
+                        <div class="lc-stat-lbl">Explainable</div>
+                    </div>
+                </div>
+
+
+            </div>
+        </div>
+    </div>
+
+    <!-- ══ RIGHT: Form Panel ══ -->
+    <div class="lc-right">
+        <div class="lf-box">
+            <div class="lf-badge">🔐 Secure Access</div>
+            <h2 class="lf-title">Welcome<br>back.</h2>
+            <p class="lf-sub">Sign in to access your AI diagnostics dashboard.</p>
+
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                    <div class="lf-flash {{ 'danger' if category == 'danger' else category }}">
+                        {{ '❌' if category == 'danger' else '✅' }} {{ message }}
+                    </div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+
+            <form class="lf-form" action="{{ url_for('login') }}" method="post">
+                <div class="lf-field">
+                    <label for="username">Username</label>
+                    <div class="lf-input-wrap">
+                        <span class="lf-input-icon">👤</span>
+                        <input type="text" id="username" name="username"
+                               placeholder="your_username"
+                               required autocomplete="username">
+                    </div>
+                </div>
+
+                <div class="lf-field">
+                    <label for="password">Password</label>
+                    <div class="lf-input-wrap">
+                        <span class="lf-input-icon">🔒</span>
+                        <input type="password" id="password" name="password"
+                               placeholder="••••••••"
+                               required autocomplete="current-password">
+                    </div>
+                </div>
+
+                <button type="submit" class="lf-btn">
+                    <span>Continue to Dashboard →</span>
+                </button>
+            </form>
+
+            <div class="lf-divider">or</div>
+
+            <div class="lf-register">
+                New to Marrow-Find?
+                <a href="{{ url_for('register') }}">Create a free account</a>
+            </div>
+
+            <div class="lf-security">
+                🔒 &nbsp;Encrypted · Secure · Private
+            </div>
+        </div>
+    </div>
+
+</div>
+{% endblock %}

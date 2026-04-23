@@ -1,0 +1,510 @@
+{% extends 'base.html' %}
+
+{% block title %}Prediction Result - Marrow-Find{% endblock %}
+
+{% block head_css %}
+<style>
+    .result-page {
+        max-width: 1100px;
+        margin: 30px auto;
+        padding: 0 20px 60px;
+    }
+
+    /* ── Prediction Hero Banner ── */
+    .prediction-hero {
+        border-radius: 20px;
+        padding: 36px 40px;
+        margin-bottom: 28px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 20px;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .prediction-hero::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: var(--card-bg);
+        border: var(--glass-border);
+        backdrop-filter: blur(12px);
+        border-radius: 20px;
+        z-index: 0;
+    }
+
+    .prediction-hero > * { position: relative; z-index: 1; }
+
+    .hero-left { display: flex; align-items: center; gap: 20px; }
+
+    .pred-badge {
+        width: 80px;
+        height: 80px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 2rem;
+        font-weight: 900;
+        flex-shrink: 0;
+        box-shadow: 0 0 30px rgba(0,0,0,0.3);
+    }
+
+    .pred-badge.Benign  { background: linear-gradient(135deg, #4CAF50, #2e7d32); color: white; }
+    .pred-badge.Early   { background: linear-gradient(135deg, #FFC107, #f57f17); color: #111; }
+    .pred-badge.Pre     { background: linear-gradient(135deg, #FF9800, #e65100); color: white; }
+    .pred-badge.Pro     { background: linear-gradient(135deg, #F44336, #b71c1c); color: white; }
+
+    .pred-info h1 {
+        margin: 0 0 6px;
+        font-size: 2rem;
+        font-weight: 800;
+        color: var(--text-color);
+    }
+
+    .pred-info .pred-class {
+        font-size: 2.4rem;
+        font-weight: 900;
+    }
+
+    .pred-class.Benign { color: #4CAF50; }
+    .pred-class.Early  { color: #FFC107; }
+    .pred-class.Pre    { color: #FF9800; }
+    .pred-class.Pro    { color: #F44336; }
+
+    .pred-info .pred-sub {
+        font-size: 0.85rem;
+        color: var(--text-color);
+        opacity: 0.55;
+        margin-top: 4px;
+    }
+
+    .hero-right {
+        text-align: right;
+    }
+
+    .hero-right .file-name {
+        font-size: 0.8rem;
+        font-weight: 600;
+        color: var(--text-color);
+        opacity: 0.5;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        word-break: break-all;
+    }
+
+    .severity-tag {
+        display: inline-block;
+        margin-top: 8px;
+        padding: 6px 16px;
+        border-radius: 20px;
+        font-size: 0.8rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+    }
+
+    .severity-tag.Benign { background: rgba(76,175,80,0.15); color: #4CAF50; border: 1px solid rgba(76,175,80,0.3); }
+    .severity-tag.Early  { background: rgba(255,193,7,0.15);  color: #FFC107; border: 1px solid rgba(255,193,7,0.3); }
+    .severity-tag.Pre    { background: rgba(255,152,0,0.15);  color: #FF9800; border: 1px solid rgba(255,152,0,0.3); }
+    .severity-tag.Pro    { background: rgba(244,67,54,0.15);  color: #F44336; border: 1px solid rgba(244,67,54,0.3); }
+
+    /* ── Grid Layout ── */
+    .result-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 24px;
+    }
+
+    @media (max-width: 768px) {
+        .result-grid { grid-template-columns: 1fr; }
+        .prediction-hero { flex-direction: column; text-align: center; }
+        .hero-right { text-align: center; }
+    }
+
+    /* ── Result Cards ── */
+    .result-card {
+        background: var(--card-bg);
+        border: var(--glass-border);
+        box-shadow: var(--glass-shadow);
+        backdrop-filter: blur(8px);
+        border-radius: 16px;
+        padding: 24px;
+    }
+
+    .result-card h3 {
+        margin: 0 0 18px;
+        font-size: 0.8rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 2px;
+        color: var(--text-color);
+        opacity: 0.5;
+        border-bottom: 1px solid var(--border-color);
+        padding-bottom: 12px;
+    }
+
+    /* ── Image Viewer ── */
+    .image-viewer {
+        position: relative;
+        border-radius: 12px;
+        overflow: hidden;
+        background: #000;
+        aspect-ratio: 1;
+    }
+
+    .image-viewer img {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        border-radius: 12px;
+        margin: 0;
+        box-shadow: none;
+        transform: none;
+        transition: none;
+    }
+
+    .image-viewer img:hover { transform: none; }
+
+    .heatmap-layer {
+        opacity: 0.6;
+        mix-blend-mode: multiply;
+    }
+
+    .slider-row {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-top: 14px;
+    }
+
+    .slider-row label {
+        font-size: 0.78rem;
+        font-weight: 600;
+        color: var(--text-color);
+        opacity: 0.6;
+        white-space: nowrap;
+    }
+
+    .slider-row input[type=range] {
+        flex: 1;
+        width: auto;
+        padding: 0;
+        margin: 0;
+        background: none;
+        border: none;
+        box-shadow: none;
+    }
+
+    /* ── Confidence Bars ── */
+    .conf-item { margin-bottom: 14px; }
+    .conf-header {
+        display: flex;
+        justify-content: space-between;
+        font-size: 0.85rem;
+        font-weight: 600;
+        margin-bottom: 6px;
+        color: var(--text-color);
+    }
+    .conf-track {
+        height: 10px;
+        background: rgba(0,0,0,0.15);
+        border-radius: 10px;
+        overflow: hidden;
+    }
+    .conf-fill {
+        height: 100%;
+        border-radius: 10px;
+        width: 0;
+        transition: width 1.2s cubic-bezier(0.4,0,0.2,1);
+    }
+    .conf-Benign { background: linear-gradient(90deg, #2e7d32, #4CAF50); }
+    .conf-Early  { background: linear-gradient(90deg, #f57f17, #FFC107); }
+    .conf-Pre    { background: linear-gradient(90deg, #e65100, #FF9800); }
+    .conf-Pro    { background: linear-gradient(90deg, #b71c1c, #F44336); }
+
+    /* ── Cell Count ── */
+    .cell-count-display {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        padding: 16px;
+        background: rgba(0,0,0,0.1);
+        border-radius: 12px;
+        margin-bottom: 16px;
+    }
+
+    .cell-count-display .count-icon {
+        font-size: 2rem;
+    }
+
+    .cell-count-display .count-value {
+        font-size: 2rem;
+        font-weight: 900;
+        color: var(--accent-color);
+    }
+
+    .cell-count-display .count-label {
+        font-size: 0.8rem;
+        color: var(--text-color);
+        opacity: 0.55;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+    }
+
+    .seg-image {
+        width: 100%;
+        border-radius: 10px;
+        margin-top: 10px;
+        box-shadow: none !important;
+    }
+
+    /* ── Correction Form ── */
+    .correction-form select {
+        width: 100%;
+        padding: 12px;
+        margin-bottom: 12px;
+        border-radius: 10px;
+        background: rgba(255,255,255,0.05);
+        border: 1px solid var(--border-color);
+        color: var(--text-color);
+        font-size: 0.95rem;
+    }
+
+    .correction-form button {
+        width: 100%;
+        padding: 12px;
+        border-radius: 10px;
+        font-size: 0.95rem;
+    }
+
+    /* ── Footer Actions ── */
+    .result-actions {
+        display: flex;
+        gap: 16px;
+        margin-top: 24px;
+        flex-wrap: wrap;
+    }
+
+    .btn-primary {
+        flex: 1;
+        min-width: 160px;
+        padding: 14px 24px;
+        border-radius: 12px;
+        font-size: 0.95rem;
+        font-weight: 700;
+        text-decoration: none;
+        text-align: center;
+        cursor: pointer;
+        border: none;
+        background: var(--accent-color);
+        color: white;
+        transition: transform 0.2s, box-shadow 0.2s;
+        display: block;
+    }
+
+    .btn-primary:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 20px rgba(0,0,0,0.25);
+    }
+
+    .btn-secondary {
+        flex: 1;
+        min-width: 160px;
+        padding: 14px 24px;
+        border-radius: 12px;
+        font-size: 0.95rem;
+        font-weight: 700;
+        text-decoration: none;
+        text-align: center;
+        cursor: pointer;
+        border: 1px solid var(--border-color);
+        background: transparent;
+        color: var(--text-color);
+        transition: transform 0.2s, border-color 0.2s;
+        display: block;
+    }
+
+    .btn-secondary:hover {
+        transform: translateY(-2px);
+        border-color: var(--accent-color);
+        color: var(--accent-color);
+    }
+
+    /* override global form inside result */
+    .correction-form {
+        background: none;
+        border: none;
+        box-shadow: none;
+        backdrop-filter: none;
+        padding: 0;
+        margin: 0;
+        display: block;
+        width: 100%;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="result-page">
+
+    <!-- ── Prediction Hero ── -->
+    <div class="prediction-hero">
+        <div class="hero-left">
+            <div class="pred-badge {{ prediction }}">
+                {% if prediction == 'Benign' %}🟢
+                {% elif prediction == 'Early' %}🟡
+                {% elif prediction == 'Pre' %}🟠
+                {% else %}🔴{% endif %}
+            </div>
+            <div class="pred-info">
+                <div style="font-size:0.75rem; font-weight:700; text-transform:uppercase; letter-spacing:2px; opacity:0.5; color:var(--text-color);">AI Diagnosis</div>
+                <div class="pred-class {{ prediction }}">{{ prediction }}</div>
+                <div class="pred-sub">
+                    {% if prediction == 'Benign' %}Non-cancerous — normal healthy bone marrow cells detected.
+                    {% elif prediction == 'Early' %}Early Pre-B stage — early-stage leukemia marker detected.
+                    {% elif prediction == 'Pre' %}Pre-B stage — abnormal B-cell accumulation detected.
+                    {% else %}Pro-B stage — earliest high-risk leukemia marker detected.
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        <div class="hero-right">
+            <div class="file-name">📄 {{ filename }}</div>
+            <span class="severity-tag {{ prediction }}">
+                {% if prediction == 'Benign' %}✓ Low Risk
+                {% elif prediction == 'Early' %}⚠ Moderate Risk
+                {% elif prediction == 'Pre' %}⚠ High Risk
+                {% else %}🚨 Critical Risk{% endif %}
+            </span>
+        </div>
+    </div>
+
+    <!-- ── Main Grid ── -->
+    <div class="result-grid">
+
+        <!-- Col 1: Heatmap Viewer -->
+        {% if heatmap_filename and heatmap_filename != 'None' %}
+        <div class="result-card">
+            <h3>🔬 Grad-CAM Heatmap Overlay</h3>
+            <div class="image-viewer">
+                <img src="{{ url_for('static', filename='uploads/' + filename) }}" alt="Original">
+                <img src="{{ url_for('static', filename='output/' + heatmap_filename) }}"
+                     alt="Heatmap" class="heatmap-layer" id="heatmapOverlay">
+            </div>
+            <div class="slider-row">
+                <label>Heatmap Intensity</label>
+                <input type="range" id="opacitySlider" min="0" max="1" step="0.05" value="0.6">
+            </div>
+        </div>
+        {% else %}
+        <div class="result-card">
+            <h3>📷 Uploaded Image</h3>
+            <div class="image-viewer">
+                <img src="{{ url_for('static', filename='uploads/' + filename) }}" alt="Uploaded">
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Col 2: Confidence + Cell Count -->
+        <div style="display:flex; flex-direction:column; gap:24px;">
+
+            <!-- Confidence Bars -->
+            <div class="result-card">
+                <h3>📊 Confidence Scores</h3>
+                {% if probs %}
+                    {% for cls, prob in probs.items() %}
+                    <div class="conf-item">
+                        <div class="conf-header">
+                            <span>{{ cls }}</span>
+                            <span>{{ "%.1f"|format(prob * 100) }}%</span>
+                        </div>
+                        <div class="conf-track">
+                            <div class="conf-fill conf-{{ cls }}" data-width="{{ prob * 100 }}"></div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <p style="opacity:0.5; font-size:0.9rem;">Confidence data not available.</p>
+                {% endif %}
+            </div>
+
+            <!-- Cell Count -->
+            <div class="result-card">
+                <h3>🔢 Cell Segmentation</h3>
+                <div class="cell-count-display">
+                    <span class="count-icon">🧫</span>
+                    <div>
+                        <div class="count-value">{{ cell_count }}</div>
+                        <div class="count-label">Cells Detected</div>
+                    </div>
+                </div>
+                {% if segmented_filename and segmented_filename != 'None' %}
+                <img src="{{ url_for('static', filename='output/' + segmented_filename) }}"
+                     alt="Segmentation" class="seg-image">
+                {% endif %}
+            </div>
+
+        </div>
+
+        <!-- Col 1 cont: Doctor Correction -->
+        <div class="result-card">
+            <h3>✏️ Incorrect Diagnosis?</h3>
+            <p style="font-size:0.85rem; opacity:0.6; margin:0 0 16px;">If the AI diagnosis is wrong, select the correct label. Your feedback helps improve the model.</p>
+            <form class="correction-form" action="{{ url_for('correct_prediction') }}" method="POST">
+                <input type="hidden" name="filename" value="{{ filename }}">
+                <select name="corrected_label" required>
+                    <option value="" disabled selected>Select correct diagnosis...</option>
+                    <option value="Benign">🟢 Benign — Normal</option>
+                    <option value="Early">🟡 Early Pre-B</option>
+                    <option value="Pre">🟠 Pre-B</option>
+                    <option value="Pro">🔴 Pro-B</option>
+                </select>
+                <button type="submit">Submit Correction</button>
+            </form>
+        </div>
+
+        <!-- Col 2 cont: Disclaimer -->
+        <div class="result-card" style="display:flex; flex-direction:column; justify-content:space-between;">
+            <div>
+                <h3>⚕️ Medical Disclaimer</h3>
+                <p style="font-size:0.85rem; line-height:1.7; opacity:0.65;">
+                    This result is generated by an AI model (ResNet50) trained on the BCCD dataset with ~94% accuracy.
+                    It is intended as a <strong>diagnostic aid only</strong> and must be verified by a certified pathologist
+                    before any clinical decisions are made.
+                </p>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- ── Action Buttons ── -->
+    <div class="result-actions">
+        <a href="{{ url_for('dashboard') }}" class="btn-primary">⬆️ Analyze Another Image</a>
+        <a href="{{ url_for('history') }}" class="btn-secondary">📋 View History</a>
+        <a href="{{ url_for('download_pdf') }}" class="btn-secondary">📥 Download PDF Report</a>
+    </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Heatmap opacity slider
+    const slider  = document.getElementById('opacitySlider');
+    const overlay = document.getElementById('heatmapOverlay');
+    if (slider && overlay) {
+        slider.addEventListener('input', () => overlay.style.opacity = slider.value);
+    }
+
+    // Animate confidence bars on load
+    document.querySelectorAll('.conf-fill').forEach(bar => {
+        const w = bar.getAttribute('data-width');
+        if (w) setTimeout(() => bar.style.width = w + '%', 150);
+    });
+</script>
+{% endblock %}
